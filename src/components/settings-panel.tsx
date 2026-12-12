@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Row, Segmented, Txt, useTokens } from '@/components/ui/kit';
+import { Button, Card, Segmented, Txt, useTokens } from '@/components/ui/kit';
 import { useAppearance } from '@/lib/appearance';
 import { useLanguage, type Lang } from '@/lib/language';
 import { useSession } from '@/lib/session';
@@ -21,8 +21,9 @@ export function SettingsPanel({ title }: { title: string }) {
   const [lowStock, setLowStock] = useState<OnOff>('on');
   const [deliveries, setDeliveries] = useState<OnOff>('on');
 
+  // Label on its own line, with the On/Off control full width underneath so both options fit on a phone.
   const toggle = (label: string, value: OnOff, set: (v: OnOff) => void) => (
-    <Row key={label}>
+    <View key={label} style={styles.toggle}>
       <Txt variant="small">{label}</Txt>
       <Segmented<OnOff>
         value={value}
@@ -32,7 +33,7 @@ export function SettingsPanel({ title }: { title: string }) {
         ]}
         onChange={set}
       />
-    </Row>
+    </View>
   );
 
   return (
@@ -98,4 +99,5 @@ export function SettingsPanel({ title }: { title: string }) {
 const styles = StyleSheet.create({
   content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
   section: { gap: 10 },
+  toggle: { gap: 6 },
 });
