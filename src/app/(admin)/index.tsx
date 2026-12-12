@@ -5,13 +5,11 @@ import { Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
 import { products } from '@/data/mock';
 import { groupDigits } from '@/lib/format';
 import { LOW_STOCK, orderTotal, useOperations, type OrderStatus } from '@/lib/operations';
-import { useSession } from '@/lib/session';
 
 // Admin overview. Only the admin sign-in can open this area.
 export default function AdminScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { signOut } = useSession();
   const { orders, stock, log, reschedule } = useOperations();
 
   const statuses: OrderStatus[] = ['New', 'Packed', 'Out for delivery', 'Delivered', 'Failed'];
@@ -30,7 +28,7 @@ export default function AdminScreen() {
     <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
       <Row>
         <Txt variant="h1">Admin</Txt>
-        <Button label="Sign out" variant="danger" style={styles.signOut} onPress={signOut} />
+        <Button label="Settings" variant="secondary" style={styles.signOut} onPress={() => router.push('/settings')} />
       </Row>
 
       <Card style={styles.gap}>
