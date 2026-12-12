@@ -2,25 +2,27 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Button, Card, Row, Txt, useTokens } from '@/components/ui/kit';
-import { staffOrders } from '@/data/mock';
+import { Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
+import { groupDigits } from '@/lib/format';
+import { orderTotal, useOperations, type OrderStatus } from '@/lib/operations';
 import { useSession } from '@/lib/session';
 
-// The packing queue. Tabs follow the design: New, Packed and Out (out for delivery).
+// The packing queue. Tabs: New, Packed and Out (out for delivery).
 type Tab = 'New' | 'Packed' | 'Out';
+const statusOf: Record<Tab, OrderStatus> = { New: 'New', Packed: 'Packed', Out: 'Out for delivery' };
 
 export default function StaffOrdersScreen() {
   const router = useRouter();
   const t = useTokens();
   const { signOut } = useSession();
+  const { orders } = useOperations();
   const [tab, setTab] = useState<Tab>('New');
 
-  const counts: Record<Tab, number> = {
-    New: staffOrders.filter((o) => o.status === 'New').length,
-    Packed: staffOrders.filter((o) => o.status === 'Packed').length,
-    Out: 0,
-  };
-  const list = staffOrders.filter((o) => (tab === 'New' ? o.status === 'New' : tab === 'Packed' ? o.status === 'Packed' : false));
+  const counts = (Object.keys(statusOf) as Tab[]).reduce(
+    (acc, name) => ({ ...acc, [name]: orders.filter((o) => o.status === statusOf[name]).length }),
+    {} as Record<Tab, number>,
+  );
+  const list = orders.filter((o) => o.status === statusOf[tab]);
 
   return (
     <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
@@ -30,7 +32,7 @@ export default function StaffOrdersScreen() {
       </Row>
 
       <View style={[styles.tabs, { borderBottomColor: t.border }]}>
-        {(['New', 'Packed', 'Out'] as Tab[]).map((name) => {
+        {(Object.keys(statusOf) as Tab[]).map((name) => {
           const active = name === tab;
           return (
             <Pressable key={name} onPress={() => setTab(name)} style={styles.tab} accessibilityRole="tab">
@@ -49,25 +51,31 @@ export default function StaffOrdersScreen() {
         </Txt>
       ) : null}
 
-      {list.map((order) => (
-        <Card key={order.no} style={styles.card}>
-          <Row>
-            <Txt variant="label">{order.no}</Txt>
-            <Txt variant="caption" tone="muted">
-              {order.time}
+      {list.map((order) => {
+        const missing = order.items.some((i) => i.missing);
+        return (
+          <Card key={order.no} style={styles.card}>
+            <Row>
+              <Txt variant="label">{order.no}</Txt>
+              <Txt variant="caption" tone="muted">
+                {order.placedAt}
+              </Txt>
+            </Row>
+            <Txt variant="small" tone="muted">
+              {order.items.length} items · Rs. {groupDigits(orderTotal(order))}
             </Txt>
-          </Row>
-          <Txt variant="small" tone="muted">
-            {order.items} items · Rs. {order.total}
-          </Txt>
-          <Txt variant="small">{order.ward}</Txt>
-          <Button
-            label="Start packing"
-            style={styles.action}
-            onPress={() => router.push({ pathname: '/pack/[no]', params: { no: order.no } })}
-          />
-        </Card>
-      ))}
+            <Txt variant="small">{order.address}</Txt>
+            {missing ? <Pill label="Missing item reported" tone="danger" /> : null}
+            {order.status === 'New' ? (
+              <Button
+                label="Start packing"
+                style={styles.action}
+                onPress={() => router.push({ pathname: '/pack/[no]', params: { no: order.no } })}
+              />
+            ) : null}
+          </Card>
+        );
+      })}
     </ScrollView>
   );
 }

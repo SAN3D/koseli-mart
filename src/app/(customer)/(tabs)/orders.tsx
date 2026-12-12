@@ -2,25 +2,28 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
-import { customerOrders, type OrderStatus } from '@/data/mock';
 import { rs } from '@/lib/format';
+import { orderTotal, useOperations, type OrderStatus } from '@/lib/operations';
 
-const pillTone: Record<OrderStatus, 'primary' | 'neutral' | 'warning'> = {
+const pillTone: Record<OrderStatus, 'primary' | 'neutral' | 'warning' | 'danger'> = {
   New: 'primary',
   Packed: 'warning',
   'Out for delivery': 'warning',
   Delivered: 'neutral',
+  Failed: 'danger',
 };
 
+// The customer's orders. Status follows the staff side live, because both read the same order list.
 export default function OrdersScreen() {
   const router = useRouter();
   const t = useTokens();
+  const { orders } = useOperations();
 
   return (
     <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
       <Txt variant="h1">My orders</Txt>
 
-      {customerOrders.map((order) => (
+      {orders.map((order) => (
         <Pressable
           key={order.no}
           accessibilityRole="button"
@@ -34,7 +37,7 @@ export default function OrdersScreen() {
               <Txt variant="small" tone="muted">
                 {order.placedAt}
               </Txt>
-              <Txt variant="label">{rs(order.total)}</Txt>
+              <Txt variant="label">{rs(orderTotal(order))}</Txt>
             </Row>
           </Card>
         </Pressable>

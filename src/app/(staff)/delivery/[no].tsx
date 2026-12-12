@@ -2,91 +2,168 @@ import { useState } from 'react';
 import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { AppBar, BottomBar, Button, Card, RadioRow, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
-import { deliveries } from '@/data/mock';
+import { AppBar, BottomBar, Button, Card, Pill, RadioRow, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
 import { rs } from '@/lib/format';
+import { failReasons, orderTotal, useOperations, type ProofKind } from '@/lib/operations';
 
-const reasons = ['Customer not answering', 'Wrong address', 'Customer refused', 'Shop closed'];
+type Sheet = null | 'proof' | 'fail';
 
 export default function DeliveryDetailScreen() {
   const router = useRouter();
   const t = useTokens();
   const { no = '' } = useLocalSearchParams<{ no: string }>();
-  const delivery = deliveries.find((d) => d.no === no) ?? deliveries[0];
-  const [failOpen, setFailOpen] = useState(false);
-  const [reason, setReason] = useState(reasons[0]);
+  const { findOrder, startDelivery, markDelivered, markFailed } = useOperations();
+  const order = findOrder(no);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [proof, setProof] = useState<ProofKind>('Photo');
+  const [reason, setReason] = useState(failReasons[0]);
+
+  if (!order) {
+    return (
+      <Screen>
+        <AppBar title={no} />
+        <Txt variant="body">This delivery was not found.</Txt>
+      </Screen>
+    );
+  }
+
+  const total = orderTotal(order);
+  const riding = order.status === 'Out for delivery';
 
   return (
     <View style={styles.fill}>
       <Screen scroll>
-        <AppBar title={delivery.no} />
+        <AppBar title={order.no} />
 
         <Card style={styles.gap}>
           <Row>
             <View style={styles.grow}>
-              <Txt variant="label">{delivery.customer}</Txt>
+              <Txt variant="label">{order.customer}</Txt>
               <Txt variant="small" tone="muted">
-                {delivery.phone}
+                {order.phone}
               </Txt>
             </View>
             <Button
               label="Call"
               variant="secondary"
               style={styles.call}
-              onPress={() => Linking.openURL(`tel:${delivery.phone.replace(/\s/g, '')}`)}
+              onPress={() => Linking.openURL(`tel:${order.phone.replace(/\s/g, '')}`)}
             />
           </Row>
-          <Txt variant="small">{delivery.ward}</Txt>
+          <Txt variant="small">{order.address}</Txt>
         </Card>
 
         <View style={[styles.map, { backgroundColor: t.backgroundSelected, borderColor: t.border }]}>
           <Txt variant="caption" tone="muted">
-            Map preview
+            Map preview (live map comes with the database step)
           </Txt>
         </View>
 
-        <Row>
-          <Txt variant="small" tone="muted">
-            {delivery.items} items
-          </Txt>
-          <Txt variant="small" tone="muted">
-            {delivery.paidOnline ? 'Paid online' : 'Cash on delivery'}
-          </Txt>
-        </Row>
-
         <Card>
           <Txt variant="caption" tone="muted">
-            Note
+            Items
           </Txt>
-          <Txt variant="small">{delivery.note}</Txt>
+          {order.items.map((item) => (
+            <Row key={item.id}>
+              <Txt variant="small">
+                {item.qty} × {item.name}
+              </Txt>
+              {item.missing ? <Pill label="Missing" tone="danger" /> : null}
+            </Row>
+          ))}
         </Card>
-      </Screen>
 
-      <BottomBar>
         <Row>
-          <Txt variant="label">
-            {delivery.paidOnline ? 'Paid online, no cash' : `Cash to collect ${rs(delivery.amount)}`}
+          <Txt variant="small" tone="muted">
+            {order.items.length} items
+          </Txt>
+          <Txt variant="small" tone="muted">
+            {order.paidOnline ? 'Paid online' : 'Cash on delivery'}
           </Txt>
         </Row>
-        <Button label="Mark delivered" onPress={() => router.back()} />
-        <Button label="Couldn't deliver" variant="danger" onPress={() => setFailOpen(true)} />
-      </BottomBar>
 
-      <Modal visible={failOpen} transparent animationType="slide" onRequestClose={() => setFailOpen(false)}>
-        <Pressable style={styles.scrim} onPress={() => setFailOpen(false)} />
+        {order.note ? (
+          <Card>
+            <Txt variant="caption" tone="muted">
+              Note
+            </Txt>
+            <Txt variant="small">{order.note}</Txt>
+          </Card>
+        ) : null}
+
+        {order.status === 'Delivered' ? (
+          <Card>
+            <Txt variant="label">Delivered</Txt>
+            <Txt variant="small" tone="muted">
+              Proof: {order.proof ?? 'none'}
+            </Txt>
+          </Card>
+        ) : null}
+
+        {order.status === 'Failed' ? (
+          <Card>
+            <Txt variant="label">Delivery not completed</Txt>
+            <Txt variant="small" tone="muted">
+              {order.failReason}
+            </Txt>
+          </Card>
+        ) : null}
+      </Screen>
+
+      {order.status === 'Packed' || riding ? (
+        <BottomBar>
+          <Row>
+            <Txt variant="label">
+              {order.paidOnline ? 'Paid online, no cash' : `Cash to collect ${rs(total)}`}
+            </Txt>
+          </Row>
+          {order.status === 'Packed' ? (
+            <Button label="Start delivery" onPress={() => startDelivery(order.no)} />
+          ) : (
+            <>
+              <Button label="Mark delivered" onPress={() => setSheet('proof')} />
+              <Button label="Couldn't deliver" variant="danger" onPress={() => setSheet('fail')} />
+            </>
+          )}
+        </BottomBar>
+      ) : (
+        <BottomBar>
+          <Button label="Back to deliveries" variant="secondary" onPress={() => router.back()} />
+        </BottomBar>
+      )}
+
+      <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
+        <Pressable style={styles.scrim} onPress={() => setSheet(null)} />
         <View style={[styles.sheet, { backgroundColor: t.backgroundElement }]}>
-          <Txt variant="h2">{"Why couldn't you deliver?"}</Txt>
-          {reasons.map((item) => (
-            <RadioRow key={item} label={item} selected={reason === item} onPress={() => setReason(item)} />
-          ))}
-          <Button
-            label="Confirm"
-            onPress={() => {
-              setFailOpen(false);
-              router.back();
-            }}
-          />
-          <Button label="Cancel" variant="ghost" onPress={() => setFailOpen(false)} />
+          {sheet === 'proof' ? (
+            <>
+              <Txt variant="h2">Proof of delivery</Txt>
+              <RadioRow label="Photo" selected={proof === 'Photo'} onPress={() => setProof('Photo')} />
+              <RadioRow label="Customer signature" selected={proof === 'Signature'} onPress={() => setProof('Signature')} />
+              <Button
+                label="Confirm delivered"
+                onPress={() => {
+                  markDelivered(order.no, proof);
+                  setSheet(null);
+                }}
+              />
+            </>
+          ) : (
+            <>
+              <Txt variant="h2">{"Why couldn't you deliver?"}</Txt>
+              {failReasons.map((item) => (
+                <RadioRow key={item} label={item} selected={reason === item} onPress={() => setReason(item)} />
+              ))}
+              <Button
+                label="Confirm"
+                onPress={() => {
+                  markFailed(order.no, reason);
+                  setSheet(null);
+                }}
+              />
+            </>
+          )}
+          <Button label="Cancel" variant="ghost" onPress={() => setSheet(null)} />
         </View>
       </Modal>
     </View>

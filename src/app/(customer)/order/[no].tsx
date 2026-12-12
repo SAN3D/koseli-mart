@@ -2,18 +2,32 @@ import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AppBar, Card, Pill, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
-import { findCustomerOrder, type OrderStatus } from '@/data/mock';
 import { rs } from '@/lib/format';
+import { orderTotal, useOperations, type OrderStatus } from '@/lib/operations';
 
 const steps: OrderStatus[] = ['New', 'Packed', 'Out for delivery', 'Delivered'];
 const stepLabels = ['Order placed', 'Packed', 'Out for delivery', 'Delivered'];
 
+// Live tracking: the status is read from the shared order list, so it moves as staff update it.
 export default function OrderTrackingScreen() {
   const t = useTokens();
   const router = useRouter();
   const { no = '' } = useLocalSearchParams<{ no: string }>();
-  const order = findCustomerOrder(no);
-  const current = steps.indexOf(order.status);
+  const { findOrder } = useOperations();
+  const order = findOrder(no);
+
+  if (!order) {
+    return (
+      <Screen>
+        <AppBar title={no} onBack={() => router.replace('/orders')} />
+        <Txt variant="body">We could not find this order.</Txt>
+      </Screen>
+    );
+  }
+
+  const failed = order.status === 'Failed';
+  const current = failed ? steps.indexOf('Out for delivery') : steps.indexOf(order.status);
+  const missing = order.items.filter((i) => i.missing);
 
   return (
     <Screen scroll>
@@ -34,17 +48,44 @@ export default function OrderTrackingScreen() {
               <Txt variant="label" tone={done ? 'text' : 'muted'} style={styles.stepLabel}>
                 {label}
               </Txt>
-              {index === current ? <Pill label="Now" tone="primary" /> : null}
+              {index === current && !failed && order.status !== 'Delivered' ? <Pill label="Now" tone="primary" /> : null}
             </Row>
           );
         })}
       </Card>
 
+      {failed ? (
+        <Card>
+          <Txt variant="label">Delivery not completed</Txt>
+          <Txt variant="small" tone="muted">
+            {order.failReason}. We will call you to arrange a new delivery.
+          </Txt>
+        </Card>
+      ) : null}
+
+      {order.status === 'Delivered' ? (
+        <Card>
+          <Txt variant="label">Delivered</Txt>
+          <Txt variant="small" tone="muted">
+            Thank you for shopping with us.
+          </Txt>
+        </Card>
+      ) : null}
+
+      {missing.length > 0 ? (
+        <Card>
+          <Txt variant="label">Some items are not available</Txt>
+          <Txt variant="small" tone="muted">
+            {missing.map((i) => i.name).join(', ')}. We will contact you about these.
+          </Txt>
+        </Card>
+      ) : null}
+
       <Card style={styles.delivery}>
         <Txt variant="label">Delivering to</Txt>
-        <Txt variant="small">Kohalpur, Ward 10, Banke</Txt>
+        <Txt variant="small">{order.address}</Txt>
         <Txt variant="label">
-          {order.paidOnline ? 'Paid online' : `Pay ${rs(order.total)} in cash on delivery`}
+          {order.paidOnline ? 'Paid online' : `Pay ${rs(orderTotal(order))} in cash on delivery`}
         </Txt>
       </Card>
     </Screen>

@@ -1,20 +1,42 @@
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button, Card, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
 import { rs } from '@/lib/format';
 import { useCart } from '@/lib/cart';
+import { orderLinesFrom, useOperations } from '@/lib/operations';
+import { useProfile } from '@/lib/profile';
 import { useLanguage } from '@/lib/language';
 import { payMethodLabel, toPayMethod } from '@/lib/payment';
 
 export default function PaymentSuccessScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { total, clear } = useCart();
+  const { total, lines, clear } = useCart();
+  const { placeOrder } = useOperations();
+  const { profile } = useProfile();
+  const [orderNo, setOrderNo] = useState('');
+  const placed = useRef(false);
+
+  // The order is created once, when the payment has been confirmed.
+  useEffect(() => {
+    if (placed.current) return;
+    placed.current = true;
+    setOrderNo(
+      placeOrder({
+        customer: profile.name,
+        phone: `+977 ${profile.phone}`,
+        address: profile.address,
+        note: '',
+        paidOnline: true,
+        lines: orderLinesFrom(lines),
+      }),
+    );
+  }, [placeOrder, profile, lines]);
   const { t: tl } = useLanguage();
   const params = useLocalSearchParams<{ method?: string }>();
   const method = toPayMethod(params.method);
-  const orderNo = 'KM-482931';
 
   return (
     <Screen>
@@ -53,6 +75,7 @@ export default function PaymentSuccessScreen() {
 
       <Button
         label="Track my order"
+        disabled={!orderNo}
         onPress={() => {
           clear();
           router.replace({ pathname: '/order/[no]', params: { no: orderNo } });

@@ -1,12 +1,13 @@
 import { StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button, Screen, Txt, useTokens } from '@/components/ui/kit';
 
 export default function OrderPlacedScreen() {
   const router = useRouter();
   const t = useTokens();
-  const orderNo = 'KM-482913';
+  const { no = '' } = useLocalSearchParams<{ no: string }>();
+  const orderNo = no;
 
   return (
     <Screen>

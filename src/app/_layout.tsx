@@ -11,6 +11,7 @@ import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AppearanceProvider, useAppearance } from '@/lib/appearance';
 import { CartProvider } from '@/lib/cart';
 import { LanguageProvider } from '@/lib/language';
+import { OperationsProvider } from '@/lib/operations';
 import { ProfileProvider } from '@/lib/profile';
 import { SessionProvider, useSession } from '@/lib/session';
 
@@ -39,8 +40,10 @@ export default function RootLayout() {
           <SessionProvider>
             <ProfileProvider>
               <CartProvider>
-                <AnimatedSplashOverlay />
-                <RootStack />
+                <OperationsProvider>
+                  <AnimatedSplashOverlay />
+                  <RootStack />
+                </OperationsProvider>
               </CartProvider>
             </ProfileProvider>
           </SessionProvider>

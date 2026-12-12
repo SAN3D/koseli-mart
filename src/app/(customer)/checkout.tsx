@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 
 import { AppBar, BottomBar, Button, Card, Field, RadioRow, Row, Screen, Txt } from '@/components/ui/kit';
 import { useCart } from '@/lib/cart';
+import { orderLinesFrom, useOperations } from '@/lib/operations';
 import { useLanguage } from '@/lib/language';
 import { rs } from '@/lib/format';
 import { useProfile } from '@/lib/profile';
@@ -14,7 +15,8 @@ type Method = 'cod' | 'online';
 // One payment choice: cash on delivery places the order now; online goes to the payment screens.
 export default function CheckoutScreen() {
   const router = useRouter();
-  const { total, clear } = useCart();
+  const { total, lines, clear } = useCart();
+  const { placeOrder } = useOperations();
   const { profile } = useProfile();
   const { t: tr } = useLanguage();
   const [note, setNote] = useState('');
@@ -82,8 +84,16 @@ export default function CheckoutScreen() {
                 router.push('/payment');
                 return;
               }
+              const no = placeOrder({
+                customer: profile.name,
+                phone: `+977 ${profile.phone}`,
+                address: profile.address,
+                note,
+                paidOnline: false,
+                lines: orderLinesFrom(lines),
+              });
               clear();
-              router.push('/order-placed');
+              router.push({ pathname: '/order-placed', params: { no } });
             }}
           />
         </Row>

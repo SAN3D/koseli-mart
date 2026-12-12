@@ -1,19 +1,20 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
-import { deliveries } from '@/data/mock';
 import { groupDigits, rs } from '@/lib/format';
+import { orderTotal, useOperations } from '@/lib/operations';
 import { useSession } from '@/lib/session';
 
-// Today's rider list. The design has two versions of this list (Deliveries and Rider assigned);
-// this build uses one list for both, with the rider's order detail behind each card.
+// Today's rider list: orders packed and ready, or already out for delivery.
 export default function DeliveriesScreen() {
   const router = useRouter();
   const t = useTokens();
   const { signOut } = useSession();
+  const { orders } = useOperations();
 
-  const toCollect = deliveries.reduce((sum, d) => sum + d.amount, 0);
+  const riding = orders.filter((o) => o.status === 'Packed' || o.status === 'Out for delivery');
+  const toCollect = riding.filter((o) => !o.paidOnline).reduce((sum, o) => sum + orderTotal(o), 0);
 
   return (
     <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
@@ -22,35 +23,37 @@ export default function DeliveriesScreen() {
         <Button label="Sign out" variant="danger" style={styles.signOut} onPress={signOut} />
       </Row>
       <Txt variant="small" tone="muted">
-        {deliveries.length} orders · Rs. {groupDigits(toCollect)} to collect
+        {riding.length} orders · Rs. {groupDigits(toCollect)} to collect
       </Txt>
 
-      {deliveries.map((delivery) => (
+      {riding.length === 0 ? (
+        <Txt variant="small" tone="muted">
+          No deliveries right now.
+        </Txt>
+      ) : null}
+
+      {riding.map((order) => (
         <Pressable
-          key={delivery.no}
+          key={order.no}
           accessibilityRole="button"
-          onPress={() => router.push({ pathname: '/delivery/[no]', params: { no: delivery.no } })}>
+          onPress={() => router.push({ pathname: '/delivery/[no]', params: { no: order.no } })}>
           <Card style={styles.card}>
             <Row>
-              <Txt variant="label">{delivery.no}</Txt>
-              <Pill
-                label={delivery.status}
-                tone={delivery.status === 'On the way' ? 'primary' : 'neutral'}
-              />
+              <Txt variant="label">{order.no}</Txt>
+              <Pill label={order.status} tone={order.status === 'Out for delivery' ? 'primary' : 'neutral'} />
             </Row>
-            <Txt variant="small">{delivery.ward}</Txt>
+            <Txt variant="small">{order.address}</Txt>
             <Row>
               <Txt variant="small" tone="muted">
-                {delivery.paidOnline ? `Paid online ${rs(delivery.amount)}` : `Cash to collect ${rs(delivery.amount)}`}
+                {order.paidOnline ? `Paid online ${rs(orderTotal(order))}` : `Cash to collect ${rs(orderTotal(order))}`}
               </Txt>
               <Txt variant="caption" tone="muted">
-                Ordered {delivery.time}
+                Ordered {order.placedAt}
               </Txt>
             </Row>
           </Card>
         </Pressable>
       ))}
-      <View />
     </ScrollView>
   );
 }

@@ -2,17 +2,19 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { AppBar, BottomBar, Button, Card, Field, Row, Screen, Stepper, Txt } from '@/components/ui/kit';
+import { AppBar, BottomBar, Button, Card, Field, RadioRow, Row, Screen, Stepper, Txt } from '@/components/ui/kit';
 import { findProduct } from '@/data/mock';
 import { rs } from '@/lib/format';
+import { adjustReasons, useOperations } from '@/lib/operations';
 
 export default function AdjustStockScreen() {
   const router = useRouter();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const product = findProduct(id);
-  const [count, setCount] = useState(product?.stock ?? 0);
-  const [reason, setReason] = useState('Received new stock');
-  const [note, setNote] = useState('Counted at closing');
+  const { stock, adjustStock } = useOperations();
+  const [count, setCount] = useState(stock[id] ?? product?.stock ?? 0);
+  const [reason, setReason] = useState(adjustReasons[0]);
+  const [note, setNote] = useState('');
 
   if (!product) {
     return (
@@ -31,21 +33,31 @@ export default function AdjustStockScreen() {
         <Card>
           <Txt variant="label">{product.name}</Txt>
           <Txt variant="small" tone="muted">
-            {product.stock} left · {rs(product.price)}
+            {stock[id] ?? product.stock} left now · {rs(product.price)}
           </Txt>
         </Card>
 
         <Row>
-          <Txt variant="label">Stock count</Txt>
-          <Stepper value={count} onChange={setCount} />
+          <Txt variant="label">New count</Txt>
+          <Stepper value={count} onChange={setCount} min={0} max={9999} />
         </Row>
 
-        <Field label="Reason" value={reason} onChangeText={setReason} />
-        <Field label="Note (optional)" value={note} onChangeText={setNote} />
+        <Txt variant="label">Reason</Txt>
+        {adjustReasons.map((item) => (
+          <RadioRow key={item} label={item} selected={reason === item} onPress={() => setReason(item)} />
+        ))}
+
+        <Field label="Note (optional)" value={note} onChangeText={setNote} placeholder="Shelf, batch, or anything else" />
       </Screen>
 
       <BottomBar>
-        <Button label="Save stock" onPress={() => router.back()} />
+        <Button
+          label="Save stock"
+          onPress={() => {
+            adjustStock(id, count, reason, note);
+            router.back();
+          }}
+        />
       </BottomBar>
     </View>
   );

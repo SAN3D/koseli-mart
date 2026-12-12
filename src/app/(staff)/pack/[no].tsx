@@ -2,75 +2,122 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { AppBar, BottomBar, Button, Card, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
+import { AppBar, BottomBar, Button, Card, RadioRow, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
+import { useOperations } from '@/lib/operations';
 
-// The checklist for one order. The items come from the order later; this is the design's sample order.
-const items = [
-  { id: 'i1', name: 'Fresh tomatoes', qty: '1 kg' },
-  { id: 'i2', name: 'Potatoes', qty: '1 kg' },
-  { id: 'i3', name: 'Full cream milk 1 L', qty: '2 pouches' },
-  { id: 'i4', name: 'Rice 5 kg', qty: '1 bag' },
-];
-
+// The checklist for one order. Ticks and missing items are saved to the order straight away.
 export default function PackOrderScreen() {
   const router = useRouter();
   const t = useTokens();
   const { no = '' } = useLocalSearchParams<{ no: string }>();
-  const [ticked, setTicked] = useState<string[]>([]);
+  const { findOrder, setItemPacked, reportMissing, markPacked } = useOperations();
+  const [reporting, setReporting] = useState(false);
+  const order = findOrder(no);
 
-  const allPacked = ticked.length === items.length;
-  const toggle = (id: string) =>
-    setTicked((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
+  if (!order) {
+    return (
+      <Screen>
+        <AppBar title={no} />
+        <Txt variant="body">This order was not found.</Txt>
+      </Screen>
+    );
+  }
+
+  const open = order.status === 'New';
+  const allPacked = order.items.every((i) => i.packed);
+  const packedCount = order.items.filter((i) => i.packed).length;
 
   return (
     <View style={styles.fill}>
       <Screen scroll>
-        <AppBar title={no} />
+        <AppBar title={order.no} />
 
-        <Txt variant="small" tone="muted">
-          Tick each item as you pack it
-        </Txt>
+        {!open ? (
+          <Txt variant="small" tone="muted">
+            This order is already {order.status.toLowerCase()}.
+          </Txt>
+        ) : (
+          <Txt variant="small" tone="muted">
+            Tick each item as you pack it
+          </Txt>
+        )}
 
         <Card style={styles.list}>
-          {items.map((item, index) => {
-            const done = ticked.includes(item.id);
-            return (
-              <Pressable
-                key={item.id}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: done }}
-                onPress={() => toggle(item.id)}
+          {order.items.map((item, index) => (
+            <Pressable
+              key={item.id}
+              disabled={!open}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: item.packed }}
+              onPress={() => setItemPacked(order.no, item.id, !item.packed)}
+              style={[
+                styles.item,
+                index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border } : null,
+              ]}>
+              <View
                 style={[
-                  styles.item,
-                  index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.border } : null,
+                  styles.box,
+                  {
+                    borderColor: item.packed ? t.primary : t.textSecondary,
+                    backgroundColor: item.packed ? t.primary : 'transparent',
+                  },
                 ]}>
-                <View
-                  style={[
-                    styles.box,
-                    { borderColor: done ? t.primary : t.textSecondary, backgroundColor: done ? t.primary : 'transparent' },
-                  ]}>
-                  {done ? <Txt variant="label" tone="onPrimary">✓</Txt> : null}
-                </View>
-                <View style={styles.itemText}>
-                  <Txt variant="label">{item.name}</Txt>
-                  <Txt variant="caption" tone="muted">
-                    {item.qty}
+                {item.packed ? <Txt variant="label" tone="onPrimary">✓</Txt> : null}
+              </View>
+              <View style={styles.itemText}>
+                <Txt variant="label">{item.name}</Txt>
+                <Txt variant="caption" tone="muted">
+                  {item.qty} × {item.unit}
+                </Txt>
+                {item.missing ? (
+                  <Txt variant="caption" tone="danger">
+                    Reported missing
                   </Txt>
-                </View>
-              </Pressable>
-            );
-          })}
+                ) : null}
+              </View>
+            </Pressable>
+          ))}
         </Card>
 
-        <Button label="Report a missing item" variant="ghost" />
+        {open ? (
+          reporting ? (
+            <Card style={styles.gap}>
+              <Txt variant="label">Which item is missing?</Txt>
+              {order.items
+                .filter((i) => !i.missing)
+                .map((item) => (
+                  <RadioRow
+                    key={item.id}
+                    label={item.name}
+                    selected={false}
+                    onPress={() => {
+                      reportMissing(order.no, item.id);
+                      setReporting(false);
+                    }}
+                  />
+                ))}
+              <Button label="Cancel" variant="ghost" onPress={() => setReporting(false)} />
+            </Card>
+          ) : (
+            <Button label="Report a missing item" variant="ghost" onPress={() => setReporting(true)} />
+          )
+        ) : null}
       </Screen>
 
       <BottomBar>
         <Row>
           <Txt variant="small" tone="muted">
-            {ticked.length} of {items.length} packed
+            {packedCount} of {order.items.length} packed
           </Txt>
-          <Button label="Mark packed" disabled={!allPacked} style={styles.mark} onPress={() => router.back()} />
+          <Button
+            label="Mark packed"
+            disabled={!open || !allPacked}
+            style={styles.mark}
+            onPress={() => {
+              markPacked(order.no);
+              router.back();
+            }}
+          />
         </Row>
       </BottomBar>
     </View>
@@ -79,6 +126,7 @@ export default function PackOrderScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  gap: { gap: 8 },
   list: { padding: 0, gap: 0 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
   box: { width: 24, height: 24, borderWidth: 2, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
