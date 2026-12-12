@@ -61,6 +61,7 @@ function AppTheme({ children }: { children: React.ReactNode }) {
 
 // Each group is only reachable for the matching role.
 // Signed out: sign-in screens. Customer: shop screens. Staff: packing and delivery screens.
+// Admin: overview, products and prices. Admin has its own sign-in and is never shown to staff.
 function RootStack() {
   const { role } = useSession();
 
@@ -74,6 +75,9 @@ function RootStack() {
       </Stack.Protected>
       <Stack.Protected guard={role === 'staff'}>
         <Stack.Screen name="(staff)" />
+      </Stack.Protected>
+      <Stack.Protected guard={role === 'admin'}>
+        <Stack.Screen name="(admin)" />
       </Stack.Protected>
     </Stack>
   );

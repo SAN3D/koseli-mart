@@ -20,7 +20,6 @@ export default function StaffTabs() {
       <Tabs.Screen name="staff-orders" options={{ title: 'Orders' }} />
       <Tabs.Screen name="stock" options={{ title: 'Stock' }} />
       <Tabs.Screen name="deliveries" options={{ title: 'Deliveries' }} />
-      <Tabs.Screen name="admin" options={{ title: 'Admin' }} />
     </Tabs>
   );
 }

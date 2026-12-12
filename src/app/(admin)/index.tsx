@@ -7,7 +7,7 @@ import { groupDigits } from '@/lib/format';
 import { LOW_STOCK, orderTotal, useOperations, type OrderStatus } from '@/lib/operations';
 import { useSession } from '@/lib/session';
 
-// Admin overview. Staff and admin use the same sign-in for now; roles are added with the database step.
+// Admin overview. Only the admin sign-in can open this area.
 export default function AdminScreen() {
   const router = useRouter();
   const t = useTokens();
@@ -126,7 +126,7 @@ export default function AdminScreen() {
         ))}
       </Card>
 
-      <Pressable accessibilityRole="button" onPress={() => router.push('/admin/products')}>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/products')}>
         <Card>
           <Row>
             <Txt variant="label">Products and prices</Txt>

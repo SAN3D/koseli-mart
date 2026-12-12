@@ -22,7 +22,7 @@ export default function AdminProductsScreen() {
             <Pressable
               key={p.id}
               accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/admin/product/[id]', params: { id: p.id } })}>
+              onPress={() => router.push({ pathname: '/product/[id]', params: { id: p.id } })}>
               <Card>
                 <Row>
                   <View style={styles.grow}>
