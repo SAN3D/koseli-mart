@@ -9,6 +9,7 @@ import { categoriesOf, departmentNames, departmentOf, products, type Product } f
 import { useCart } from '@/lib/cart';
 import { rs } from '@/lib/format';
 import { useLanguage } from '@/lib/language';
+import { useOperations } from '@/lib/operations';
 
 // Sizes follow the Figma frame "Search results / Mobile" (38:38), 390 px wide.
 // Search and browse. Pick a department, then optionally one of its categories.
@@ -17,6 +18,7 @@ export default function CategoriesScreen() {
   const router = useRouter();
   const t = useTokens();
   const { add } = useCart();
+  const { priceOf, isOnSale } = useOperations();
   const [query, setQuery] = useState('');
   const [department, setDepartment] = useState<string | null>(null);
   const [category, setCategory] = useState<string | null>(null);
@@ -97,7 +99,7 @@ export default function CategoriesScreen() {
 
           <View style={styles.list}>
             {results.map((product) => {
-              const unavailable = product.stock <= 0 || product.licensePending;
+              const unavailable = !isOnSale(product.id);
               return (
                 <View key={product.id} style={[styles.card, { backgroundColor: t.backgroundElement, borderColor: t.border }]}>
                   <Pressable
@@ -115,7 +117,7 @@ export default function CategoriesScreen() {
                     {product.unit}
                   </Txt>
                   <Txt variant="label" style={styles.price} pointerEvents="none">
-                    {rs(product.price)}
+                    {rs(priceOf(product.id))}
                   </Txt>
 
                   {product.licensePending ? (

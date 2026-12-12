@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Product } from '@/data/mock';
 import { rs } from '@/lib/format';
+import { useOperations } from '@/lib/operations';
 
 import { Font } from '@/constants/theme';
 import { Pill, ProductImage, useTokens } from '@/components/ui/kit';
@@ -18,7 +19,8 @@ export function ProductCard({
   onAdd: () => void;
 }) {
   const t = useTokens();
-  const unavailable = product.stock <= 0 || !!product.licensePending;
+  const { priceOf, isOnSale } = useOperations();
+  const unavailable = !isOnSale(product.id);
 
   // The card is a plain view. Opening the product and adding to cart are separate buttons,
   // so no button sits inside another button.
@@ -36,7 +38,7 @@ export function ProductCard({
           {product.name}
         </Text>
         <Text style={[styles.price, { color: t.textSecondary }]} numberOfLines={1}>
-          {rs(product.price)} / {product.unit}
+          {rs(priceOf(product.id))} / {product.unit}
         </Text>
       </Pressable>
 
