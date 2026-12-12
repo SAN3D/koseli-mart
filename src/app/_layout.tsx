@@ -39,12 +39,12 @@ export default function RootLayout() {
         <AppTheme>
           <SessionProvider>
             <ProfileProvider>
-              <CartProvider>
-                <OperationsProvider>
+              <OperationsProvider>
+                <CartProvider>
                   <AnimatedSplashOverlay />
                   <RootStack />
-                </OperationsProvider>
-              </CartProvider>
+                </CartProvider>
+              </OperationsProvider>
             </ProfileProvider>
           </SessionProvider>
         </AppTheme>

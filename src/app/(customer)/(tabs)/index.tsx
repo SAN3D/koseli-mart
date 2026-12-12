@@ -3,12 +3,13 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useRouter } from 'expo-router';
 
 import { ProductCard } from '@/components/product-card';
-import { Chip, Skeleton, useTokens } from '@/components/ui/kit';
+import { Banner, Chip, Skeleton, useTokens } from '@/components/ui/kit';
 import { STORE_NAME, STORE_NAME_NE } from '@/constants/store';
 import { Font } from '@/constants/theme';
 import { departmentNames, departmentOf, products } from '@/data/mock';
 import { useCart } from '@/lib/cart';
 import { useLanguage } from '@/lib/language';
+import { useOperations } from '@/lib/operations';
 
 // Sizes follow the Figma frame "Home / Mobile" (390 px wide).
 export default function HomeScreen() {
@@ -16,6 +17,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const t = useTokens();
   const { add, qtyOf } = useCart();
+  const { festival } = useOperations();
   const { t: tr } = useLanguage();
   const [department, setDepartment] = useState(departmentNames[0]);
   const [loading, setLoading] = useState(true);
@@ -30,6 +32,9 @@ export default function HomeScreen() {
 
   return (
     <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
+      {festival ? (
+        <Banner title="Festival season">Order early to be sure of stock for family celebrations.</Banner>
+      ) : null}
       <View style={[styles.header, { backgroundColor: t.primary }]}>
         <Text style={styles.brand}>{STORE_NAME}</Text>
         <Text style={styles.brandNe}>{STORE_NAME_NE}</Text>

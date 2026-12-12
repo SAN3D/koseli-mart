@@ -57,11 +57,6 @@ export default function StaffSignInScreen() {
             Forgot password?
           </Txt>
         </Pressable>
-        <Pressable onPress={() => router.push('/admin-sign-in')} accessibilityRole="link">
-          <Txt variant="caption" tone="muted">
-            Store owner or admin? Sign in here
-          </Txt>
-        </Pressable>
       </View>
     </Screen>
   );

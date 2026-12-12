@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { AppBar, BottomBar, Button, Card, RadioRow, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
+import { AppBar, Banner, BottomBar, Button, Card, RadioRow, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
 import { useOperations } from '@/lib/operations';
 
 // The checklist for one order. Ticks and missing items are saved to the order straight away.
@@ -31,6 +31,12 @@ export default function PackOrderScreen() {
     <View style={styles.fill}>
       <Screen scroll>
         <AppBar title={order.no} />
+
+        {order.substitute === 'call' ? (
+          <Banner title="Call before any change" tone="warning">
+            The customer asked to be called before any item is replaced.
+          </Banner>
+        ) : null}
 
         {!open ? (
           <Txt variant="small" tone="muted">

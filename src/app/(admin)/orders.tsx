@@ -8,7 +8,7 @@ import { cancelReasons, orderTotal, useOperations } from '@/lib/operations';
 // Every order. A new order can have items changed; a new or packed order can be cancelled.
 export default function AdminOrdersScreen() {
   const t = useTokens();
-  const { orders, setItemQty, cancelOrder } = useOperations();
+  const { orders, setItemQty, cancelOrder, bulkRequests } = useOperations();
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [reason, setReason] = useState(cancelReasons[0]);
 
@@ -16,6 +16,26 @@ export default function AdminOrdersScreen() {
     <View style={{ flex: 1, backgroundColor: t.background }}>
       <AppBar title="Orders" />
       <ScrollView contentContainerStyle={styles.content}>
+        <Card style={styles.card}>
+          <Txt variant="label">Bulk and event requests</Txt>
+          {bulkRequests.length === 0 ? (
+            <Txt variant="small" tone="muted">
+              No requests yet.
+            </Txt>
+          ) : null}
+          {bulkRequests.map((r) => (
+            <View key={r.id} style={styles.gap}>
+              <Txt variant="label">
+                {r.name} · {r.phone}
+              </Txt>
+              <Txt variant="small">{r.detail}</Txt>
+              <Txt variant="caption" tone="muted">
+                {r.neededBy ? `Needed by ${r.neededBy} · ` : ''}Sent {r.date}
+              </Txt>
+            </View>
+          ))}
+        </Card>
+
         {orders.map((order) => {
           const editable = order.status === 'New';
           const cancellable = order.status === 'New' || order.status === 'Packed';

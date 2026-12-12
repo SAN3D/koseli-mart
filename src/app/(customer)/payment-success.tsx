@@ -13,8 +13,8 @@ import { payMethodLabel, toPayMethod } from '@/lib/payment';
 export default function PaymentSuccessScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { total, lines, clear } = useCart();
-  const { placeOrder } = useOperations();
+  const { total, lines, clear, discount, couponCode, substitute } = useCart();
+  const { placeOrder, priceOf } = useOperations();
   const { profile } = useProfile();
   const [orderNo, setOrderNo] = useState('');
   const placed = useRef(false);
@@ -30,10 +30,13 @@ export default function PaymentSuccessScreen() {
         address: profile.address,
         note: '',
         paidOnline: true,
-        lines: orderLinesFrom(lines),
+        discount,
+        couponCode: couponCode ?? undefined,
+        substitute,
+        lines: orderLinesFrom(lines, priceOf),
       }),
     );
-  }, [placeOrder, profile, lines]);
+  }, [placeOrder, profile, lines, discount, couponCode, substitute, priceOf]);
   const { t: tl } = useLanguage();
   const params = useLocalSearchParams<{ method?: string }>();
   const method = toPayMethod(params.method);

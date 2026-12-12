@@ -6,12 +6,14 @@ import { AppBar, Banner, BottomBar, Button, Pill, ProductImage, Screen, Stepper,
 import { findProduct } from '@/data/mock';
 import { useCart } from '@/lib/cart';
 import { rs } from '@/lib/format';
+import { useOperations } from '@/lib/operations';
 
 export default function ProductScreen() {
   const router = useRouter();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const product = findProduct(id);
   const { add } = useCart();
+  const { priceOf, isOnSale } = useOperations();
   const [qty, setQty] = useState(1);
 
   if (!product) {
@@ -23,7 +25,7 @@ export default function ProductScreen() {
     );
   }
 
-  const unavailable = product.licensePending || product.stock <= 0;
+  const unavailable = !isOnSale(product.id);
 
   return (
     <View style={styles.fill}>
@@ -43,7 +45,7 @@ export default function ProductScreen() {
           / {product.unit}
         </Txt>
         <Txt variant="h2" tone="primary">
-          {rs(product.price)}
+          {rs(priceOf(product.id))}
         </Txt>
         <Txt variant="small" tone="muted">
           {product.description}
@@ -61,6 +63,12 @@ export default function ProductScreen() {
           </Banner>
         ) : null}
 
+        {!product.licensePending && product.stock > 0 && !isOnSale(product.id) ? (
+          <Banner title="Not available right now" tone="warning">
+            The shop has paused this item. Check back soon.
+          </Banner>
+        ) : null}
+
         {unavailable ? null : (
           <View style={styles.qtyRow}>
             <Txt variant="label">Quantity</Txt>
@@ -71,7 +79,7 @@ export default function ProductScreen() {
 
       <BottomBar>
         <Button
-          label={unavailable ? 'Not available yet' : `Add to cart · ${rs(product.price * qty)}`}
+          label={unavailable ? 'Not available yet' : `Add to cart · ${rs(priceOf(product.id) * qty)}`}
           disabled={unavailable}
           onPress={() => {
             add(product.id, qty);

@@ -1,3 +1,4 @@
+import { searchTerms } from '@/lib/search';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -21,14 +22,15 @@ export default function CategoriesScreen() {
   const [category, setCategory] = useState<string | null>(null);
 
   const q = query.trim().toLowerCase();
+  const terms = searchTerms(q);
   const results = products.filter(
     (p) =>
       (department === null || departmentOf(p.category) === department) &&
       (category === null || p.category === category) &&
       (q === '' ||
-        p.name.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        (departmentOf(p.category) ?? '').toLowerCase().includes(q)),
+        terms.some((term) => p.name.toLowerCase().includes(term)) ||
+        terms.some((term) => p.category.toLowerCase().includes(term)) ||
+        terms.some((term) => (departmentOf(p.category) ?? '').toLowerCase().includes(term))),
   );
 
   const open = (product: Product) => router.push({ pathname: '/product/[id]', params: { id: product.id } });

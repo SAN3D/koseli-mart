@@ -5,17 +5,30 @@ import { createContext, useContext, useMemo, useState, type PropsWithChildren } 
 export type Profile = {
   name: string;
   phone: string;
-  area: string;
-  address: string;
+  area: string; // municipality and district
+  ward: string;
+  tole: string;
+  house: string; // house number or landmark, optional
+  address: string; // built from the parts above
   note: string;
 };
+
+// The one address line used on orders and receipts.
+export function composeAddress(parts: { house: string; tole: string; ward: string; area: string }): string {
+  return [parts.house.trim(), parts.tole.trim(), parts.ward.trim() ? `Ward ${parts.ward.trim()}` : '', parts.area.trim()]
+    .filter((part) => part !== '')
+    .join(', ');
+}
 
 // Sample customer shown in the demo until someone creates an account.
 const demoProfile: Profile = {
   name: 'Sita Gurung',
   phone: '98XXXXXXXX',
-  area: 'Ward 10, Kohalpur, Banke',
-  address: 'Ward 10, Kohalpur, Banke',
+  area: 'Kohalpur, Banke',
+  ward: '10',
+  tole: 'Bus park',
+  house: '',
+  address: 'Bus park, Ward 10, Kohalpur, Banke',
   note: 'Gate is blue. Call on arrival.',
 };
 

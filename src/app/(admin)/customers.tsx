@@ -1,13 +1,15 @@
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 
-import { AppBar, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
+import { AppBar, Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
 import { rs } from '@/lib/format';
 import { orderTotal, useOperations } from '@/lib/operations';
 
-// Customers, built from their orders. Blocked customers cannot place new orders.
+// Customers, built from their orders. Blocking asks for a second tap, and blocked customers cannot place new orders.
 export default function AdminCustomersScreen() {
   const t = useTokens();
   const { orders, blocked, setBlocked } = useOperations();
+  const [pending, setPending] = useState<string | null>(null);
 
   const byPhone = new Map<string, { name: string; phone: string; count: number; spent: number }>();
   for (const o of orders) {
@@ -24,6 +26,7 @@ export default function AdminCustomersScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {customers.map((c) => {
           const isBlocked = blocked[c.phone] ?? false;
+          const confirming = pending === c.phone;
           return (
             <Card key={c.phone} style={styles.card}>
               <Row>
@@ -35,15 +38,37 @@ export default function AdminCustomersScreen() {
                 </View>
                 {isBlocked ? <Pill label="Blocked" tone="danger" /> : null}
               </Row>
-              <Row>
-                <Txt variant="small">Block new orders</Txt>
-                <Switch
-                  value={isBlocked}
-                  onValueChange={(on) => setBlocked(c.phone, on)}
-                  trackColor={{ false: t.backgroundSelected, true: t.danger }}
-                  thumbColor={t.backgroundElement}
-                />
-              </Row>
+              {isBlocked ? (
+                <Row>
+                  <Txt variant="small">New orders are paused</Txt>
+                  <Button label="Unblock" variant="secondary" onPress={() => setBlocked(c.phone, false)} />
+                </Row>
+              ) : confirming ? (
+                <View style={styles.card}>
+                  <Txt variant="small">Block this customer? They will not be able to place new orders.</Txt>
+                  <Row>
+                    <Button
+                      label="Confirm block"
+                      variant="danger"
+                      onPress={() => {
+                        setBlocked(c.phone, true);
+                        setPending(null);
+                      }}
+                    />
+                    <Button label="Keep" variant="ghost" onPress={() => setPending(null)} />
+                  </Row>
+                </View>
+              ) : (
+                <Row>
+                  <Txt variant="small">Block new orders</Txt>
+                  <Switch
+                    value={false}
+                    onValueChange={() => setPending(c.phone)}
+                    trackColor={{ false: t.backgroundSelected, true: t.danger }}
+                    thumbColor={t.backgroundElement}
+                  />
+                </Row>
+              )}
             </Card>
           );
         })}

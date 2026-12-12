@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
@@ -10,7 +10,7 @@ import { EXPIRY_WARNING_DAYS, LOW_STOCK, orderTotal, useOperations, type OrderSt
 export default function AdminScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { orders, stock, log, reschedule, expiry } = useOperations();
+  const { orders, stock, log, reschedule, expiry, festival, setFestival, bulkRequests } = useOperations();
   const today = Date.now();
   const expiring = products.filter((p) => {
     const date = expiry[p.id];
@@ -146,6 +146,23 @@ export default function AdminScreen() {
             {p.name}: {expiry[p.id]}
           </Txt>
         ))}
+      </Card>
+
+      <Card style={styles.gap}>
+        <Row>
+          <View style={styles.grow}>
+            <Txt variant="label">Festival banner on the home screen</Txt>
+            <Txt variant="caption" tone="muted">
+              {bulkRequests.length} bulk or event requests waiting
+            </Txt>
+          </View>
+          <Switch
+            value={festival}
+            onValueChange={setFestival}
+            trackColor={{ false: t.backgroundSelected, true: t.primary }}
+            thumbColor={t.backgroundElement}
+          />
+        </Row>
       </Card>
 
       <Card style={styles.gap}>

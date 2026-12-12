@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { AppBar, Button, Field, Screen, Txt } from '@/components/ui/kit';
-import { useProfile } from '@/lib/profile';
+import { composeAddress, useProfile } from '@/lib/profile';
 import { isNepaliMobile } from '@/lib/validate';
 
 // Details are collected once here, so the customer never types them again at checkout.
@@ -13,9 +13,11 @@ export default function CreateAccountScreen() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [area, setArea] = useState('');
-  const [address, setAddress] = useState('');
+  const [ward, setWard] = useState('');
+  const [tole, setTole] = useState('');
+  const [house, setHouse] = useState('');
   const [note, setNote] = useState('');
-  const valid = name.trim() !== '' && isNepaliMobile(phone) && area.trim() !== '' && address.trim() !== '';
+  const valid = name.trim() !== '' && isNepaliMobile(phone) && area.trim() !== '' && ward.trim() !== '' && tole.trim() !== '';
 
   return (
     <Screen scroll>
@@ -35,13 +37,21 @@ export default function CreateAccountScreen() {
         value={phone}
         onChangeText={setPhone}
       />
-      <Field label="Delivery area" placeholder="Area or ward" value={area} onChangeText={setArea} />
+      <Field label="Municipality and district" placeholder="Kohalpur, Banke" value={area} onChangeText={setArea} />
       <Field
-        label="Delivery address"
-        placeholder="House, street, landmark"
+        label="Ward number"
+        placeholder="10"
+        keyboardType="number-pad"
+        value={ward}
+        onChangeText={(v) => setWard(v.replace(/[^0-9]/g, ''))}
+      />
+      <Field label="Tole or street" placeholder="Tole name or street" value={tole} onChangeText={setTole} />
+      <Field
+        label="House number and landmark (optional)"
+        placeholder="House number, near the school"
         multiline
-        value={address}
-        onChangeText={setAddress}
+        value={house}
+        onChangeText={setHouse}
       />
       <Field
         label="Note for rider (optional)"
@@ -54,7 +64,17 @@ export default function CreateAccountScreen() {
         label="Create account and send code"
         disabled={!valid}
         onPress={() => {
-          saveProfile({ name: name.trim(), phone, area: area.trim(), address: address.trim(), note: note.trim() });
+          const parts = { house, tole, ward, area };
+          saveProfile({
+            name: name.trim(),
+            phone,
+            area: area.trim(),
+            ward: ward.trim(),
+            tole: tole.trim(),
+            house: house.trim(),
+            address: composeAddress(parts),
+            note: note.trim(),
+          });
           router.push({ pathname: '/verify', params: { phone } });
         }}
       />

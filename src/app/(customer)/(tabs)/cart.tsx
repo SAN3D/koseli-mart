@@ -5,11 +5,13 @@ import { BottomBar, Button, Card, ProductImage, Row, Screen, Stepper, Txt, useTo
 import { findProduct } from '@/data/mock';
 import { useCart } from '@/lib/cart';
 import { rs } from '@/lib/format';
+import { useOperations } from '@/lib/operations';
 
 export default function CartScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { lines, setQty, total, count } = useCart();
+  const { lines, setQty, total, subtotal, discount, couponCode, count, hasUnavailable, isAvailable } = useCart();
+  const { priceOf } = useOperations();
 
   if (lines.length === 0) {
     return (
@@ -35,6 +37,7 @@ export default function CartScreen() {
         {lines.map((line) => {
           const product = findProduct(line.productId);
           if (!product) return null;
+          const available = isAvailable(line.productId);
           return (
             <Card key={line.productId} style={styles.line}>
               <Row>
@@ -44,22 +47,37 @@ export default function CartScreen() {
                 <View style={styles.info}>
                   <Txt variant="label">{product.name}</Txt>
                   <Txt variant="caption" tone="muted">
-                    {rs(product.price)} / {product.unit}
+                    {rs(priceOf(product.id))} / {product.unit}
                   </Txt>
                 </View>
               </Row>
-              <Row>
-                <Stepper
-                  value={line.qty}
-                  min={0}
-                  max={product.stock}
-                  onChange={(next) => setQty(line.productId, next)}
-                />
-                <Txt variant="label">{rs(product.price * line.qty)}</Txt>
-              </Row>
+              {available ? (
+                <Row>
+                  <Stepper
+                    value={line.qty}
+                    min={0}
+                    max={product.stock}
+                    onChange={(next) => setQty(line.productId, next)}
+                  />
+                  <Txt variant="label">{rs(priceOf(product.id) * line.qty)}</Txt>
+                </Row>
+              ) : (
+                <>
+                  <Txt variant="small" tone="danger">
+                    Not available right now. Remove it to check out.
+                  </Txt>
+                  <Button label="Remove" variant="secondary" onPress={() => setQty(line.productId, 0)} />
+                </>
+              )}
             </Card>
           );
         })}
+
+        {couponCode ? (
+          <Txt variant="small" tone="primary">
+            Coupon {couponCode} applied: minus {rs(discount)}
+          </Txt>
+        ) : null}
 
         <Txt variant="small" tone="muted">
           Cash on delivery. Pay when your order arrives.
@@ -70,13 +88,18 @@ export default function CartScreen() {
         <Row>
           <View>
             <Txt variant="caption" tone="muted">
-              Total · {count} items
+              {couponCode ? `Subtotal ${rs(subtotal)} · ` : ''}Total · {count} items
             </Txt>
             <Txt variant="h2" tone="primary">
               {rs(total)}
             </Txt>
           </View>
-          <Button label="Checkout" style={styles.checkout} onPress={() => router.push('/checkout')} />
+          <Button
+            label="Checkout"
+            style={styles.checkout}
+            disabled={hasUnavailable}
+            onPress={() => router.push('/checkout')}
+          />
         </Row>
       </BottomBar>
     </View>

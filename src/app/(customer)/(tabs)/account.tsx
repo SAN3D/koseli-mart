@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { Button, Card, Field, Row, Segmented, Txt, useTokens } from '@/components/ui/kit';
 import { type Mode, useAppearance } from '@/lib/appearance';
 import { type Lang, useLanguage } from '@/lib/language';
-import { type Profile, useProfile } from '@/lib/profile';
+import { composeAddress, type Profile, useProfile } from '@/lib/profile';
 import { useSession } from '@/lib/session';
 
 // Placeholder until the client gives the store's real number.
@@ -65,15 +65,22 @@ export default function AccountScreen() {
         {editing ? (
           <View style={styles.editor}>
             <Field
-              label="Delivery area"
+              label="Municipality and district"
               value={draft.area}
               onChangeText={(area) => setDraft({ ...draft, area })}
             />
             <Field
-              label="Delivery address"
+              label="Ward number"
+              keyboardType="number-pad"
+              value={draft.ward}
+              onChangeText={(v) => setDraft({ ...draft, ward: v.replace(/[^0-9]/g, '') })}
+            />
+            <Field label="Tole or street" value={draft.tole} onChangeText={(tole) => setDraft({ ...draft, tole })} />
+            <Field
+              label="House number and landmark (optional)"
               multiline
-              value={draft.address}
-              onChangeText={(address) => setDraft({ ...draft, address })}
+              value={draft.house}
+              onChangeText={(house) => setDraft({ ...draft, house })}
             />
             <Field
               label="Note for rider (optional)"
@@ -82,9 +89,10 @@ export default function AccountScreen() {
             />
             <Button
               label={tr('account.save')}
-              disabled={draft.area.trim() === '' || draft.address.trim() === ''}
+              disabled={draft.area.trim() === '' || draft.ward.trim() === '' || draft.tole.trim() === ''}
               onPress={() => {
-                saveProfile({ ...draft, area: draft.area.trim(), address: draft.address.trim() });
+                const parts = { house: draft.house, tole: draft.tole, ward: draft.ward, area: draft.area };
+                saveProfile({ ...draft, area: draft.area.trim(), address: composeAddress(parts) });
                 setEditing(false);
               }}
             />
@@ -125,6 +133,13 @@ export default function AccountScreen() {
       <Card style={styles.list}>
         <Pressable accessibilityRole="button" onPress={() => router.navigate('/orders')} style={styles.item}>
           <Txt variant="body">{tr('account.myOrders')}</Txt>
+          <Txt variant="body" tone="muted">
+            ›
+          </Txt>
+        </Pressable>
+        <View style={[styles.divider, { backgroundColor: t.border }]} />
+        <Pressable accessibilityRole="button" onPress={() => router.navigate('/bulk-order')} style={styles.item}>
+          <Txt variant="body">Bulk or event order</Txt>
           <Txt variant="body" tone="muted">
             ›
           </Txt>

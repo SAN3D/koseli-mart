@@ -25,6 +25,17 @@ export type Purchase = {
   date: string;
 };
 
+export type Substitute = 'replace' | 'call';
+
+export type BulkRequest = {
+  id: string;
+  date: string;
+  name: string;
+  phone: string;
+  detail: string;
+  neededBy: string;
+};
+
 export type OrderItem = {
   id: string;
   productId: string;
@@ -50,6 +61,9 @@ export type Order = {
   failReason?: string;
   rider?: string;
   cancelReason?: string;
+  discount?: number;
+  couponCode?: string;
+  substitute?: Substitute;
   events: { status: OrderStatus; at: string }[];
 };
 
@@ -69,6 +83,9 @@ export type NewOrder = {
   address: string;
   note: string;
   paidOnline: boolean;
+  discount?: number;
+  couponCode?: string;
+  substitute?: Substitute;
   lines: { productId: string; name: string; qty: number; unit: string; price: number }[];
 };
 
@@ -103,6 +120,12 @@ type OperationsValue = {
   purchases: Purchase[];
   addPurchase: (supplier: string, productId: string, qty: number) => void;
   receivePurchase: (id: string) => void;
+  priceOf: (productId: string) => number;
+  isOnSale: (productId: string) => boolean;
+  festival: boolean;
+  setFestival: (on: boolean) => void;
+  bulkRequests: BulkRequest[];
+  addBulkRequest: (input: Omit<BulkRequest, 'id' | 'date'>) => void;
 };
 
 const OperationsContext = createContext<OperationsValue | null>(null);
@@ -113,14 +136,25 @@ function clock(): string {
 }
 
 export function orderTotal(order: Order): number {
-  return order.items.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const subtotal = order.items.reduce((sum, item) => sum + item.price * item.qty, 0);
+  return subtotal - (order.discount ?? 0);
 }
 
 // Turns cart lines into order lines, using the product's name, unit and price.
-export function orderLinesFrom(cart: { productId: string; qty: number }[]): NewOrder['lines'] {
+// The price is read at the moment of ordering, so admin price changes apply to new orders.
+export function orderLinesFrom(
+  cart: { productId: string; qty: number }[],
+  priceOf: (productId: string) => number,
+): NewOrder['lines'] {
   return cart.map((line) => {
     const p = findProduct(line.productId);
-    return { productId: line.productId, name: p?.name ?? line.productId, qty: line.qty, unit: p?.unit ?? '', price: p?.price ?? 0 };
+    return {
+      productId: line.productId,
+      name: p?.name ?? line.productId,
+      qty: line.qty,
+      unit: p?.unit ?? '',
+      price: priceOf(line.productId),
+    };
   });
 }
 
@@ -197,6 +231,8 @@ export function OperationsProvider({ children }: PropsWithChildren) {
     { code: 'DASHAIN5', percent: 5, active: false },
   ]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [festival, setFestival] = useState(false);
+  const [bulkRequests, setBulkRequests] = useState<BulkRequest[]>([]);
 
   const value = useMemo<OperationsValue>(() => {
     // Changes one order, but only when the order is at the step the change expects.
@@ -216,11 +252,25 @@ export function OperationsProvider({ children }: PropsWithChildren) {
       prices,
       available,
       findOrder: (no) => orders.find((o) => o.no === no),
+      priceOf: (productId) => prices[productId] ?? productById(productId)?.price ?? 0,
+      // On sale means: shown in the shop, licensed, and in stock.
+      isOnSale: (productId) => {
+        const p = productById(productId);
+        return !!p && !p.licensePending && available[productId] !== false && (stock[productId] ?? 0) > 0;
+      },
+      festival,
+      setFestival,
+      bulkRequests,
+      addBulkRequest: (input) =>
+        setBulkRequests((current) => [
+          { ...input, id: `BR-${Date.now().toString().slice(-5)}`, date: clock() },
+          ...current,
+        ]),
 
       placeOrder: (input) => {
         const no = `KM-${Date.now().toString().slice(-6)}`;
         const at = clock();
-        const items: OrderItem[] = input.lines.map((line, i) => ({
+        const items: OrderItem[] = input.lines.filter((line) => line.qty > 0).map((line, i) => ({
           id: `${no}-${i}`,
           productId: line.productId,
           name: line.name,
@@ -238,6 +288,9 @@ export function OperationsProvider({ children }: PropsWithChildren) {
           phone: input.phone,
           address: input.address,
           note: input.note,
+          discount: input.discount ?? 0,
+          couponCode: input.couponCode,
+          substitute: input.substitute ?? 'replace',
           paidOnline: input.paidOnline,
           items,
           events: [{ status: 'New', at }],
@@ -386,7 +439,7 @@ export function OperationsProvider({ children }: PropsWithChildren) {
         ]);
       },
     };
-  }, [orders, stock, log, prices, available, expiry, blocked, coupons, purchases]);
+  }, [orders, stock, log, prices, available, expiry, blocked, coupons, purchases, festival, bulkRequests]);
 
   return <OperationsContext.Provider value={value}>{children}</OperationsContext.Provider>;
 }
