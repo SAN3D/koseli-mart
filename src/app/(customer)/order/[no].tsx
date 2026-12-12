@@ -54,6 +54,15 @@ export default function OrderTrackingScreen() {
         })}
       </Card>
 
+      {order.status === 'Cancelled' ? (
+        <Card>
+          <Txt variant="label">Order cancelled</Txt>
+          <Txt variant="small" tone="muted">
+            {order.cancelReason}. If you paid online, we will contact you about your refund.
+          </Txt>
+        </Card>
+      ) : null}
+
       {failed ? (
         <Card>
           <Txt variant="label">Delivery not completed</Txt>

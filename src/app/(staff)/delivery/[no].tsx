@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AppBar, BottomBar, Button, Card, Pill, RadioRow, Row, Screen, Txt, useTokens } from '@/components/ui/kit';
 import { rs } from '@/lib/format';
-import { failReasons, orderTotal, useOperations, type ProofKind } from '@/lib/operations';
+import { failReasons, orderTotal, riders, useOperations, type ProofKind } from '@/lib/operations';
 
 type Sheet = null | 'proof' | 'fail';
 
@@ -12,7 +12,7 @@ export default function DeliveryDetailScreen() {
   const router = useRouter();
   const t = useTokens();
   const { no = '' } = useLocalSearchParams<{ no: string }>();
-  const { findOrder, startDelivery, markDelivered, markFailed } = useOperations();
+  const { findOrder, startDelivery, markDelivered, markFailed, assignRider } = useOperations();
   const order = findOrder(no);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [proof, setProof] = useState<ProofKind>('Photo');
@@ -71,6 +71,24 @@ export default function DeliveryDetailScreen() {
               {item.missing ? <Pill label="Missing" tone="danger" /> : null}
             </Row>
           ))}
+        </Card>
+
+        <Card style={styles.gap}>
+          <Txt variant="label">Rider</Txt>
+          {order.status === 'Packed' ? (
+            riders.map((name) => (
+              <RadioRow
+                key={name}
+                label={name}
+                selected={order.rider === name}
+                onPress={() => assignRider(order.no, name)}
+              />
+            ))
+          ) : (
+            <Txt variant="small" tone="muted">
+              {order.rider ?? 'Not assigned'}
+            </Txt>
+          )}
         </Card>
 
         <Row>

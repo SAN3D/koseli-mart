@@ -4,15 +4,22 @@ import { useRouter } from 'expo-router';
 import { Button, Card, Pill, Row, Txt, useTokens } from '@/components/ui/kit';
 import { products } from '@/data/mock';
 import { groupDigits } from '@/lib/format';
-import { LOW_STOCK, orderTotal, useOperations, type OrderStatus } from '@/lib/operations';
+import { EXPIRY_WARNING_DAYS, LOW_STOCK, orderTotal, useOperations, type OrderStatus } from '@/lib/operations';
 
 // Admin overview. Only the admin sign-in can open this area.
 export default function AdminScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { orders, stock, log, reschedule } = useOperations();
+  const { orders, stock, log, reschedule, expiry } = useOperations();
+  const today = Date.now();
+  const expiring = products.filter((p) => {
+    const date = expiry[p.id];
+    if (!date) return false;
+    const days = (new Date(date).getTime() - today) / 86400000;
+    return days <= EXPIRY_WARNING_DAYS;
+  });
 
-  const statuses: OrderStatus[] = ['New', 'Packed', 'Out for delivery', 'Delivered', 'Failed'];
+  const statuses: OrderStatus[] = ['New', 'Packed', 'Out for delivery', 'Delivered', 'Failed', 'Cancelled'];
   const byStatus = statuses.map((s) => ({ status: s, count: orders.filter((o) => o.status === s).length }));
   const cashToCollect = orders
     .filter((o) => !o.paidOnline && (o.status === 'Packed' || o.status === 'Out for delivery'))
@@ -124,16 +131,44 @@ export default function AdminScreen() {
         ))}
       </Card>
 
-      <Pressable accessibilityRole="button" onPress={() => router.push('/products')}>
-        <Card>
-          <Row>
-            <Txt variant="label">Products and prices</Txt>
-            <Txt variant="label" tone="primary">
-              Open
-            </Txt>
-          </Row>
-        </Card>
-      </Pressable>
+      <Card style={styles.gap}>
+        <Row>
+          <Txt variant="label">Expiring soon</Txt>
+          <Pill label={`${expiring.length}`} tone={expiring.length ? 'warning' : 'neutral'} />
+        </Row>
+        {expiring.length === 0 ? (
+          <Txt variant="small" tone="muted">
+            Nothing expires within {EXPIRY_WARNING_DAYS} days.
+          </Txt>
+        ) : null}
+        {expiring.map((p) => (
+          <Txt key={p.id} variant="small">
+            {p.name}: {expiry[p.id]}
+          </Txt>
+        ))}
+      </Card>
+
+      <Card style={styles.gap}>
+        <Txt variant="label">Manage</Txt>
+        {[
+          ['Orders', '/orders'],
+          ['Customers', '/customers'],
+          ['Coupons', '/coupons'],
+          ['Purchases', '/purchases'],
+          ['Reports', '/reports'],
+          ['Products and prices', '/products'],
+        ].map(([label, path]) => (
+          <Pressable key={path} accessibilityRole="button" onPress={() => router.push(path as never)}>
+            <Row>
+              <Txt variant="small">{label}</Txt>
+              <Txt variant="label" tone="primary">
+                Open
+              </Txt>
+            </Row>
+          </Pressable>
+        ))}
+      </Card>
+
     </ScrollView>
   );
 }

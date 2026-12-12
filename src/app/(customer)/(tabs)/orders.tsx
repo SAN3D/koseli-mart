@@ -11,6 +11,7 @@ const pillTone: Record<OrderStatus, 'primary' | 'neutral' | 'warning' | 'danger'
   'Out for delivery': 'warning',
   Delivered: 'neutral',
   Failed: 'danger',
+  Cancelled: 'neutral',
 };
 
 // The customer's orders. Status follows the staff side live, because both read the same order list.

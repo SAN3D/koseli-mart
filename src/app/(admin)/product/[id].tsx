@@ -10,7 +10,9 @@ export default function AdminProductScreen() {
   const router = useRouter();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const product = findProduct(id);
-  const { prices, available, setPrice, setAvailable } = useOperations();
+  const { prices, available, setPrice, setAvailable, expiry, setExpiry } = useOperations();
+  const [expiryText, setExpiryText] = useState(expiry[id] ?? '');
+  const expiryValid = expiryText === '' || /^\d{4}-\d{2}-\d{2}$/.test(expiryText);
   const [price, setPriceText] = useState(String(prices[id] ?? product?.price ?? ''));
   const on = available[id] ?? true;
 
@@ -36,6 +38,13 @@ export default function AdminProductScreen() {
           onChangeText={(text) => setPriceText(text.replace(/[^0-9]/g, ''))}
           keyboardType="number-pad"
         />
+        <Field
+          label="Expiry date (YYYY-MM-DD, optional)"
+          value={expiryText}
+          onChangeText={setExpiryText}
+          placeholder="2026-12-31"
+          hint={expiryValid ? undefined : 'Use the form 2026-12-31'}
+        />
         <Card>
           <Row>
             <View style={styles.grow}>
@@ -56,9 +65,10 @@ export default function AdminProductScreen() {
       <BottomBar>
         <Button
           label="Save price"
-          disabled={!valid}
+          disabled={!valid || !expiryValid}
           onPress={() => {
             setPrice(id, parsed);
+            setExpiry(id, expiryText);
             router.back();
           }}
         />

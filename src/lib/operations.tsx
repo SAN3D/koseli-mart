@@ -5,12 +5,25 @@ import { createContext, useContext, useMemo, useState, type PropsWithChildren } 
 
 import { findProduct, products, type Product } from '@/data/mock';
 
-export type OrderStatus = 'New' | 'Packed' | 'Out for delivery' | 'Delivered' | 'Failed';
+export type OrderStatus = 'New' | 'Packed' | 'Out for delivery' | 'Delivered' | 'Failed' | 'Cancelled';
 export type ProofKind = 'Photo' | 'Signature';
 
 export const LOW_STOCK = 3;
 export const failReasons = ['Customer not answering', 'Wrong address', 'Customer refused', 'Shop closed'];
 export const adjustReasons = ['Received new stock', 'Counted at closing', 'Damaged or expired', 'Correction'];
+export const cancelReasons = ['Customer asked to cancel', 'Item not available', 'Duplicate order', 'Other'];
+export const riders = ['Ramesh (Bike 1)', 'Suman (Bike 2)', 'Anita (Bike 3)'];
+export const EXPIRY_WARNING_DAYS = 7;
+
+export type Coupon = { code: string; percent: number; active: boolean };
+export type Purchase = {
+  id: string;
+  supplier: string;
+  productId: string;
+  qty: number;
+  status: 'Ordered' | 'Received';
+  date: string;
+};
 
 export type OrderItem = {
   id: string;
@@ -35,6 +48,8 @@ export type Order = {
   items: OrderItem[];
   proof?: ProofKind;
   failReason?: string;
+  rider?: string;
+  cancelReason?: string;
   events: { status: OrderStatus; at: string }[];
 };
 
@@ -75,6 +90,19 @@ type OperationsValue = {
   adjustStock: (productId: string, count: number, reason: string, note: string) => void;
   setPrice: (productId: string, price: number) => void;
   setAvailable: (productId: string, on: boolean) => void;
+  cancelOrder: (no: string, reason: string) => void;
+  setItemQty: (no: string, itemId: string, qty: number) => void;
+  assignRider: (no: string, rider: string) => void;
+  expiry: Record<string, string>;
+  setExpiry: (productId: string, date: string) => void;
+  blocked: Record<string, boolean>;
+  setBlocked: (phone: string, on: boolean) => void;
+  coupons: Coupon[];
+  addCoupon: (code: string, percent: number) => void;
+  toggleCoupon: (code: string) => void;
+  purchases: Purchase[];
+  addPurchase: (supplier: string, productId: string, qty: number) => void;
+  receivePurchase: (id: string) => void;
 };
 
 const OperationsContext = createContext<OperationsValue | null>(null);
@@ -162,6 +190,13 @@ export function OperationsProvider({ children }: PropsWithChildren) {
   const [log, setLog] = useState<StockEntry[]>([]);
   const [prices, setPrices] = useState<Record<string, number>>({});
   const [available, setAvailable] = useState<Record<string, boolean>>({});
+  const [expiry, setExpiryMap] = useState<Record<string, string>>({});
+  const [blocked, setBlockedMap] = useState<Record<string, boolean>>({});
+  const [coupons, setCoupons] = useState<Coupon[]>([
+    { code: 'WELCOME10', percent: 10, active: true },
+    { code: 'DASHAIN5', percent: 5, active: false },
+  ]);
+  const [purchases, setPurchases] = useState<Purchase[]>([]);
 
   const value = useMemo<OperationsValue>(() => {
     // Changes one order, but only when the order is at the step the change expects.
@@ -277,8 +312,81 @@ export function OperationsProvider({ children }: PropsWithChildren) {
 
       setPrice: (productId, price) => setPrices((current) => ({ ...current, [productId]: price })),
       setAvailable: (productId, on) => setAvailable((current) => ({ ...current, [productId]: on })),
+
+      cancelOrder: (no, reason) => {
+        const at = clock();
+        const target = orders.find((o) => o.no === no);
+        if (!target || (target.status !== 'New' && target.status !== 'Packed')) return;
+        change(no, ['New', 'Packed'], (o) => moveTo(o, 'Cancelled', { cancelReason: reason }));
+        // Items go back on the shelf and every change is logged.
+        setStock((current) => {
+          const next = { ...current };
+          for (const item of target.items) next[item.productId] = (next[item.productId] ?? 0) + item.qty;
+          return next;
+        });
+        setLog((current) => [
+          ...target.items.map((item, i) => ({
+            id: `${no}-cancel-${i}`,
+            at,
+            productName: item.name,
+            before: stock[item.productId] ?? 0,
+            after: (stock[item.productId] ?? 0) + item.qty,
+            reason: 'Order cancelled',
+            note: no,
+          })),
+          ...current,
+        ]);
+      },
+
+      setItemQty: (no, itemId, qty) =>
+        change(no, ['New'], (o) => ({
+          ...o,
+          items: o.items
+            .map((i) => (i.id === itemId ? { ...i, qty: Math.max(0, qty) } : i))
+            .filter((i) => i.qty > 0),
+        })),
+
+      assignRider: (no, rider) => change(no, ['Packed'], (o) => ({ ...o, rider })),
+
+      expiry,
+      setExpiry: (productId, date) => setExpiryMap((current) => ({ ...current, [productId]: date })),
+
+      blocked,
+      setBlocked: (phone, on) => setBlockedMap((current) => ({ ...current, [phone]: on })),
+
+      coupons,
+      addCoupon: (code, percent) =>
+        setCoupons((current) => [{ code: code.toUpperCase(), percent, active: true }, ...current]),
+      toggleCoupon: (code) =>
+        setCoupons((current) => current.map((c) => (c.code === code ? { ...c, active: !c.active } : c))),
+
+      purchases,
+      addPurchase: (supplier, productId, qty) =>
+        setPurchases((current) => [
+          { id: `PO-${Date.now().toString().slice(-5)}`, supplier, productId, qty, status: 'Ordered', date: clock() },
+          ...current,
+        ]),
+      receivePurchase: (id) => {
+        const po = purchases.find((p) => p.id === id);
+        if (!po || po.status === 'Received') return;
+        setPurchases((current) => current.map((p) => (p.id === id ? { ...p, status: 'Received' } : p)));
+        const before = stock[po.productId] ?? 0;
+        setStock((current) => ({ ...current, [po.productId]: before + po.qty }));
+        setLog((current) => [
+          {
+            id: `${id}-received`,
+            at: clock(),
+            productName: productById(po.productId)?.name ?? po.productId,
+            before,
+            after: before + po.qty,
+            reason: 'Received new stock',
+            note: id,
+          },
+          ...current,
+        ]);
+      },
     };
-  }, [orders, stock, log, prices, available]);
+  }, [orders, stock, log, prices, available, expiry, blocked, coupons, purchases]);
 
   return <OperationsContext.Provider value={value}>{children}</OperationsContext.Provider>;
 }
