@@ -4,7 +4,7 @@ import { AppBar, Card, Row, Txt, useTokens } from '@/components/ui/kit';
 import { rs } from '@/lib/format';
 import { orderTotal, useOperations } from '@/lib/operations';
 
-// Sales and delivery summary from the orders in this session. Export to Excel or PDF comes with the database step.
+// Sales, delivery and stock changes for this session. Export to Excel or PDF comes with the database step.
 export default function AdminReportsScreen() {
   const t = useTokens();
   const { orders, log } = useOperations();
@@ -31,7 +31,6 @@ export default function AdminReportsScreen() {
     ['Cancelled', String(cancelled)],
     ['Failed deliveries', String(failed)],
     ['Orders with missing items', String(missing)],
-    ['Stock changes logged', String(log.length)],
   ];
 
   return (
@@ -62,6 +61,29 @@ export default function AdminReportsScreen() {
             </Row>
           ))}
         </Card>
+
+        <Card style={styles.card}>
+          <Txt variant="label">Stock changes</Txt>
+          {log.length === 0 ? <Txt variant="small" tone="muted">No stock changes yet.</Txt> : null}
+          {log.slice(0, 20).map((entry) => {
+            const change = entry.after - entry.before;
+            return (
+              <View key={entry.id} style={styles.logRow}>
+                <Row>
+                  <Txt variant="small" style={styles.grow}>
+                    {entry.productName}
+                  </Txt>
+                  <Txt variant="label" tone={change < 0 ? 'danger' : 'primary'}>
+                    {change > 0 ? `+${change}` : `${change}`}
+                  </Txt>
+                </Row>
+                <Txt variant="caption" tone="muted">
+                  {entry.before} to {entry.after} · {entry.reason} · {entry.at}
+                </Txt>
+              </View>
+            );
+          })}
+        </Card>
       </ScrollView>
     </View>
   );
@@ -71,4 +93,5 @@ const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 32, gap: 12 },
   card: { gap: 8 },
   grow: { flex: 1 },
+  logRow: { gap: 2, paddingVertical: 4 },
 });

@@ -1,8 +1,9 @@
 import { Stack } from 'expo-router';
 
-export const unstable_settings = { initialRouteName: 'index' };
+export const unstable_settings = { initialRouteName: '(tabs)' };
 
-// Admin side: overview, products and prices. Reached only through the admin sign-in.
+// Admin area: four tabs (Dashboard, Orders, Products, More) and the screens opened from them.
+// Only the admin role can open this area, after sign-in.
 export default function AdminLayout() {
   return <Stack screenOptions={{ headerShown: false }} />;
 }
