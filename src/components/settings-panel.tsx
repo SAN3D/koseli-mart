@@ -1,47 +1,63 @@
-// Settings shared by the staff and admin screens: language, appearance, alerts, help and sign out.
+// Settings shared by the staff and admin screens, laid out as in the Settings design:
+// language, appearance, notification switches, help and contact, then sign out.
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { Button, Card, Segmented, Txt, useTokens } from '@/components/ui/kit';
 import { useAppearance } from '@/lib/appearance';
 import { useLanguage, type Lang } from '@/lib/language';
 import { useSession } from '@/lib/session';
 
-type OnOff = 'on' | 'off';
-
 // The store's main line. The client gives the real number; this one is a placeholder.
 const STORE_PHONE = '+977 01-XXXXXXX';
+
+function Section({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <Card style={styles.section}>
+      <Txt variant="caption" tone="muted" style={styles.sectionLabel}>
+        {label}
+      </Txt>
+      {children}
+    </Card>
+  );
+}
 
 export function SettingsPanel({ title }: { title: string }) {
   const t = useTokens();
   const { t: tr, lang, setLang } = useLanguage();
   const { mode, setMode } = useAppearance();
   const { signOut } = useSession();
-  const [newOrders, setNewOrders] = useState<OnOff>('on');
-  const [lowStock, setLowStock] = useState<OnOff>('on');
-  const [deliveries, setDeliveries] = useState<OnOff>('on');
+  const [newOrders, setNewOrders] = useState(true);
+  const [lowStock, setLowStock] = useState(true);
+  const [deliveries, setDeliveries] = useState(true);
 
-  // Label on its own line, with the On/Off control full width underneath so both options fit on a phone.
-  const toggle = (label: string, value: OnOff, set: (v: OnOff) => void) => (
-    <View key={label} style={styles.toggle}>
-      <Txt variant="small">{label}</Txt>
-      <Segmented<OnOff>
+  const alertRow = (title: string, detail: string, value: boolean, set: (v: boolean) => void) => (
+    <View style={styles.alertRow}>
+      <View style={styles.alertText}>
+        <Txt variant="label">{title}</Txt>
+        <Txt variant="small" tone="muted">
+          {detail}
+        </Txt>
+      </View>
+      <Switch
         value={value}
-        options={[
-          { label: 'On', value: 'on' },
-          { label: 'Off', value: 'off' },
-        ]}
-        onChange={set}
+        onValueChange={set}
+        trackColor={{ false: t.backgroundSelected, true: t.primary }}
+        thumbColor={t.backgroundElement}
       />
     </View>
   );
 
   return (
     <ScrollView style={{ backgroundColor: t.background }} contentContainerStyle={styles.content}>
-      <Txt variant="h1">{title}</Txt>
+      <View>
+        <Txt variant="h1">{title}</Txt>
+        <Txt variant="small" tone="muted">
+          {tr('Preferences for this store app')}
+        </Txt>
+      </View>
 
-      <Card style={styles.section}>
-        <Txt variant="label">{tr('account.language')}</Txt>
+      <Section label={tr('Language')}>
         <Segmented<Lang>
           value={lang}
           options={[
@@ -50,54 +66,59 @@ export function SettingsPanel({ title }: { title: string }) {
           ]}
           onChange={setLang}
         />
-      </Card>
+      </Section>
 
-      <Card style={styles.section}>
-        <Txt variant="label">{tr('account.appearance')}</Txt>
+      <Section label={tr('Appearance')}>
         <Segmented<'light' | 'dark'>
           value={mode}
           options={[
-            { label: tr('account.light'), value: 'light' },
-            { label: tr('account.dark'), value: 'dark' },
+            { label: tr('Light'), value: 'light' },
+            { label: tr('Dark'), value: 'dark' },
           ]}
           onChange={setMode}
         />
-      </Card>
+      </Section>
 
-      <Card style={styles.section}>
-        <Txt variant="label">Notifications</Txt>
-        {toggle('New order alerts', newOrders, setNewOrders)}
-        {toggle('Low stock alerts', lowStock, setLowStock)}
-        {toggle('Delivery updates', deliveries, setDeliveries)}
+      <Section label={tr('Notifications')}>
+        {alertRow('New orders', tr('When a customer places an order'), newOrders, setNewOrders)}
+        <View style={[styles.divider, { backgroundColor: t.border }]} />
+        {alertRow('Low stock', tr('When an item falls below its minimum'), lowStock, setLowStock)}
+        <View style={[styles.divider, { backgroundColor: t.border }]} />
+        {alertRow('Delivery updates', tr('When a delivery changes status'), deliveries, setDeliveries)}
         <Txt variant="caption" tone="muted">
-          Alerts show inside the app for now. Phone notifications come with the database step.
+          {tr('Alerts appear inside the app for now. Phone notifications will be added in a later update.')}
         </Txt>
-      </Card>
+      </Section>
 
-      <Card style={styles.section}>
-        <Txt variant="label">Help and contact</Txt>
-        <Txt variant="small">{tr('Call the store: {phone}', { phone: STORE_PHONE })}</Txt>
-        <Txt variant="caption" tone="muted">
-          Placeholder number. The client will give the real one.
-        </Txt>
-      </Card>
+      <Section label={tr('Help and contact')}>
+        <View style={styles.phoneRow}>
+          <View style={styles.phoneText}>
+            <Txt variant="small" tone="muted">
+              {tr('Store phone')}
+            </Txt>
+            <Txt variant="h2">{STORE_PHONE}</Txt>
+          </View>
+          <Button
+            label={tr('Call store')}
+            style={styles.callButton}
+            onPress={() => Linking.openURL(`tel:${STORE_PHONE.replace(/[^0-9+]/g, '')}`)}
+          />
+        </View>
+      </Section>
 
-      <Card style={styles.section}>
-        <Txt variant="label">Version</Txt>
-        <Txt variant="small" tone="muted">
-          1.0 (interface stage)
-        </Txt>
-      </Card>
-
-      <View>
-        <Button label={tr('account.signOut')} variant="danger" onPress={signOut} />
-      </View>
+      <Button label={tr('Sign out')} variant="danger" onPress={signOut} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
-  section: { gap: 10 },
-  toggle: { gap: 6 },
+  section: { gap: 12 },
+  sectionLabel: { letterSpacing: 0.5 },
+  alertRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  alertText: { flex: 1, gap: 2 },
+  divider: { height: StyleSheet.hairlineWidth },
+  phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  phoneText: { flex: 1, gap: 2 },
+  callButton: { minHeight: 44, paddingHorizontal: 16 },
 });
