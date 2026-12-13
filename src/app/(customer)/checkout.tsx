@@ -8,6 +8,7 @@ import { orderLinesFrom, useOperations } from '@/lib/operations';
 import { useLanguage } from '@/lib/language';
 import { rs } from '@/lib/format';
 import { useProfile } from '@/lib/profile';
+import { useSession } from '@/lib/session';
 
 type Method = 'cod' | 'online';
 
@@ -19,6 +20,7 @@ export default function CheckoutScreen() {
     useCart();
   const { placeOrder, priceOf, blocked } = useOperations();
   const { profile } = useProfile();
+  const { role } = useSession();
   const { t: tr } = useLanguage();
   const [note, setNote] = useState('');
   const [method, setMethod] = useState<Method>('cod');
@@ -147,10 +149,14 @@ export default function CheckoutScreen() {
             </Txt>
           </View>
           <Button
-            label={method === 'online' ? tr('checkout.payOnline') : tr('checkout.place')}
+            label={role === 'guest' ? 'Sign in to place order' : method === 'online' ? tr('checkout.payOnline') : tr('checkout.place')}
             style={styles.place}
             disabled={cannotOrder}
             onPress={() => {
+              if (role === 'guest') {
+                router.push('/sign-in');
+                return;
+              }
               if (method === 'online') {
                 router.push('/payment');
                 return;

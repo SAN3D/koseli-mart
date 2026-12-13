@@ -1,3 +1,4 @@
+import { GuestGate } from '@/components/guest-gate';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -11,7 +12,7 @@ import { useSession } from '@/lib/session';
 // Placeholder until the client gives the store's real number.
 const STORE_PHONE = '+977 01-XXXXXXX';
 
-export default function AccountScreen() {
+function AccountScreen() {
   const router = useRouter();
   const t = useTokens();
   const { signOut } = useSession();
@@ -184,3 +185,11 @@ const styles = StyleSheet.create({
   help: { paddingHorizontal: 16, paddingBottom: 16, gap: 4 },
   settings: { gap: 12 },
 });
+
+export default function GatedAccountScreen() {
+  return (
+    <GuestGate title="Your account" message="Sign in to see your profile, delivery address and orders.">
+      <AccountScreen />
+    </GuestGate>
+  );
+}

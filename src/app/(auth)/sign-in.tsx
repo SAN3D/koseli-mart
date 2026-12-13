@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { Button, Field, Screen, Segmented, Txt, useTokens } from '@/components/ui/kit';
 import { STORE_NAME } from '@/constants/store';
 import { useLanguage } from '@/lib/language';
+import { useSession } from '@/lib/session';
 import { isNepaliMobile } from '@/lib/validate';
 
 export default function SignInScreen() {
@@ -13,6 +14,7 @@ export default function SignInScreen() {
   const [phone, setPhone] = useState('');
   const { t: tr } = useLanguage();
   const valid = isNepaliMobile(phone);
+  const { signInAs } = useSession();
 
   return (
     <Screen scroll bg={t.backgroundElement}>
@@ -53,6 +55,15 @@ export default function SignInScreen() {
         label={tr('signin.send')}
         disabled={!valid}
         onPress={() => router.push({ pathname: '/verify', params: { phone } })}
+      />
+
+      <Button
+        label="Browse the shop first"
+        variant="secondary"
+        onPress={() => {
+          signInAs('guest');
+          router.replace('/');
+        }}
       />
 
       <Pressable onPress={() => router.push('/create-account')} style={styles.linkRow}>

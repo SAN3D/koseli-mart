@@ -67,10 +67,10 @@ function RootStack() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={role === null}>
+      <Stack.Protected guard={role === null || role === 'guest'}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Protected guard={role === 'customer'}>
+      <Stack.Protected guard={role === 'customer' || role === 'guest'}>
         <Stack.Screen name="(customer)" />
       </Stack.Protected>
       <Stack.Protected guard={role === 'staff'}>

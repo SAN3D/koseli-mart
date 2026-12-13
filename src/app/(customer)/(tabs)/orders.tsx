@@ -1,3 +1,4 @@
+import { GuestGate } from '@/components/guest-gate';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -15,7 +16,7 @@ const pillTone: Record<OrderStatus, 'primary' | 'neutral' | 'warning' | 'danger'
 };
 
 // The customer's orders. Status follows the staff side live, because both read the same order list.
-export default function OrdersScreen() {
+function OrdersScreen() {
   const router = useRouter();
   const t = useTokens();
   const { orders } = useOperations();
@@ -51,3 +52,11 @@ export default function OrdersScreen() {
 const styles = StyleSheet.create({
   content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
 });
+
+export default function GatedOrdersScreen() {
+  return (
+    <GuestGate title="My orders" message="Sign in to see the orders you have placed.">
+      <OrdersScreen />
+    </GuestGate>
+  );
+}

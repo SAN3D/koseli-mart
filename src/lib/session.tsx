@@ -2,11 +2,12 @@
 // It will be replaced by real sign-in (Supabase) during the database step.
 import { createContext, useContext, useMemo, useState, type PropsWithChildren } from 'react';
 
-export type Role = 'customer' | 'staff' | 'admin' | null;
+// guest: can browse and fill a cart; signing in is asked for at checkout, orders and account.
+export type Role = 'guest' | 'customer' | 'staff' | 'admin' | null;
 
 type SessionValue = {
   role: Role;
-  signInAs: (role: 'customer' | 'staff' | 'admin') => void;
+  signInAs: (role: 'guest' | 'customer' | 'staff' | 'admin') => void;
   signOut: () => void;
 };
 
