@@ -15,7 +15,7 @@ const STORE_PHONE = '+977 01-XXXXXXX';
 function AccountScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { signOut } = useSession();
+  const { signInAs } = useSession();
   const { profile, saveProfile } = useProfile();
   const { t: tr, lang, setLang } = useLanguage();
   const { mode, setMode } = useAppearance();
@@ -169,7 +169,7 @@ function AccountScreen() {
         ) : null}
       </Card>
 
-      <Button label={tr('account.signOut')} variant="danger" onPress={signOut} />
+      <Button label={tr('account.signOut')} variant="danger" onPress={() => signInAs('guest')} />
     </ScrollView>
   );
 }

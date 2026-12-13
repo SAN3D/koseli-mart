@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 
 import { Button, Field, Screen, Segmented, Txt, useTokens } from '@/components/ui/kit';
 import { STORE_NAME } from '@/constants/store';
@@ -15,6 +15,7 @@ export default function SignInScreen() {
   const { t: tr } = useLanguage();
   const valid = isNepaliMobile(phone);
   const { signInAs } = useSession();
+  const { next: returnTo = '' } = useLocalSearchParams<{ next?: string }>();
 
   return (
     <Screen scroll bg={t.backgroundElement}>
@@ -54,7 +55,7 @@ export default function SignInScreen() {
       <Button
         label={tr('signin.send')}
         disabled={!valid}
-        onPress={() => router.push({ pathname: '/verify', params: { phone } })}
+        onPress={() => router.push({ pathname: '/verify', params: { phone, next: returnTo } })}
       />
 
       <Button

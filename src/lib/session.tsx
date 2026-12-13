@@ -18,7 +18,8 @@ const SessionContext = createContext<SessionValue>({
 });
 
 export function SessionProvider({ children }: PropsWithChildren) {
-  const [role, setRole] = useState<Role>(null);
+  // Start as a guest so the shop opens first; sign-in is asked for at checkout, orders and account.
+  const [role, setRole] = useState<Role>('guest');
 
   const value = useMemo<SessionValue>(
     () => ({

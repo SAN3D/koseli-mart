@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 
 import { AppBar, Button, Screen, Txt, useTokens } from '@/components/ui/kit';
 import { useSession } from '@/lib/session';
@@ -10,7 +10,7 @@ const CODE_LENGTH = 6;
 export default function VerifyScreen() {
   const router = useRouter();
   const t = useTokens();
-  const { phone = '' } = useLocalSearchParams<{ phone?: string }>();
+  const { phone = '', next = '' } = useLocalSearchParams<{ phone?: string; next?: string }>();
   const { signInAs } = useSession();
   const [code, setCode] = useState('');
   const [seconds, setSeconds] = useState(30);
@@ -67,7 +67,11 @@ export default function VerifyScreen() {
       <Button
         label="Verify and continue"
         disabled={code.length !== CODE_LENGTH}
-        onPress={() => signInAs('customer')}
+        onPress={() => {
+          signInAs('customer');
+          // Go back to where the guest was (for example checkout), or to the shop.
+          router.replace((next || '/') as Href);
+        }}
       />
 
       <View style={styles.links}>

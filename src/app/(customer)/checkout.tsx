@@ -154,7 +154,7 @@ export default function CheckoutScreen() {
             disabled={cannotOrder}
             onPress={() => {
               if (role === 'guest') {
-                router.push('/sign-in');
+                router.push({ pathname: '/sign-in', params: { next: '/checkout' } });
                 return;
               }
               if (method === 'online') {
